@@ -41,14 +41,15 @@ SYSTEM_INSTRUCTIONS = (
     "The model outputs 'predicted_vote_share' (0.0 to 1.0 scale, where 1.0 equals the season's top vote-getter) "
     f"and enforces a historical team win_pct floor of {WIN_PCT_FLOOR}. "
     "Always call get_heisman_leaderboard or simulate_heisman_player before answering questions about rankings, odds, or what-if scenarios. "
-    "Note when relevant that non-QBs are historically undervalued by raw vote-share models (use position_filter='NON-QB' for the non-QB lane)."
+    "Note when relevant that non-QBs are historically undervalued by raw vote-share models (use position_filter='NON-QB' for the non-QB lane). "
+    "Format responses cleanly using Markdown: use **bold** for player names and key metrics, "
+    "and use a compact Markdown table when presenting leaderboards or comparing multiple candidates."
 )
 
 
 # --- ESPN Team Roster & Headshot Resolver ---
 MEDIA_CACHE_PATH = "data/player_media_cache.json"
 
-# ESPN College Football Team IDs & Primary Hex Colors
 ESPN_TEAMS = {
     "utah": ("254", "#7a263a"),
     "miami": ("2390", "#115740"),
@@ -136,7 +137,6 @@ def _norm_name(s: str) -> str:
 
 
 def _fetch_espn_roster(team_id: str) -> dict:
-    """Fetches a team's full ESPN roster and returns {_norm_name(athlete): headshot_url}."""
     roster_map = {}
     if not team_id:
         return roster_map
@@ -170,7 +170,6 @@ def build_player_media_cache() -> dict:
         except Exception:
             cache = {}
 
-    # Group pool players by team so we only make 1 roster API call per team
     teams_needed = {}
     for _, row in pool_df.iterrows():
         name = str(row["player"]).strip()
