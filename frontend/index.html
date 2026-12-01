@@ -234,16 +234,45 @@ $('promptChips').onclick=e=>{
   if(chip && !$('chatInput').disabled)sendChatMessage(chip.dataset.prompt);
 };
 
-// Auto-sync players list with live backend /api/watchlist so Compare, Players, and Race tabs show real records & scores
+// Auto-sync players list with live backend /api/watchlist + client-side ESPN roster headshot fallback
+const normKey = s => String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+async function hydrateBrowserHeadshots(){
+  const teams = [...new Set(players.filter(p => !p.photo && !p.headshot && p.team_id).map(p => String(p.team_id)))];
+  if(!teams.length) return;
+  const rosterLookup = new Map();
+  await Promise.all(teams.map(async tid => {
+    try{
+      const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams/${tid}/roster`);
+      if(!r.ok) return;
+      const d = await r.json();
+      for(const grp of (d.athletes||[])){
+        for(const ath of (grp.items||[])){
+          const n = normKey(ath.fullName || ath.displayName);
+          const hs = (ath.headshot && ath.headshot.href) || (ath.id ? `https://a.espncdn.com/i/headshots/college-football/players/full/${ath.id}.png` : '');
+          if(n && hs) rosterLookup.set(n, hs);
+        }
+      }
+    }catch(_){}
+  }));
+  let changed = false;
+  for(const p of players){
+    if(!p.headshot){
+      const hs = rosterLookup.get(normKey(p.name));
+      if(hs){ p.headshot = hs; changed = true; }
+    }
+  }
+  if(changed) redrawCandidates();
+}
+
 async function syncLiveWatchlist(){
   try{
     const res = await fetch(`${getApiBase()}/api/watchlist`);
     if(!res.ok) return;
     const data = await res.json();
     if(!data.players || !data.players.length) return;
-    const liveMap = new Map(data.players.map(x => [x.player.toLowerCase(), x]));
+    const liveMap = new Map(data.players.map(x => [x.norm || normKey(x.player), x]));
     for(const p of players){
-      const match = liveMap.get(p.name.toLowerCase());
+      const match = liveMap.get(normKey(p.name));
       if(match){
         p.record = match.record;
         p.score = match.score;
@@ -261,6 +290,7 @@ async function syncLiveWatchlist(){
     const statusEl = $('loadStatus');
     if(statusEl) statusEl.textContent = 'Synced live records and Random Forest scores from backend model.';
   }catch(_){}
+  hydrateBrowserHeadshots();
 }
 syncLiveWatchlist();
 
