@@ -1,5 +1,7 @@
 import json
 import os
+import urllib.parse
+import urllib.request
 import joblib
 import pandas as pd
 from dotenv import load_dotenv
@@ -40,6 +42,89 @@ SYSTEM_INSTRUCTIONS = (
     "Always call get_heisman_leaderboard or simulate_heisman_player before answering questions about rankings, odds, or what-if scenarios. "
     "Note when relevant that non-QBs are historically undervalued by raw vote-share models (use position_filter='NON-QB' for the non-QB lane)."
 )
+
+
+# --- ESPN Headshot & Team Metadata Cache ---
+MEDIA_CACHE_PATH = "data/player_media_cache.json"
+TEAM_COLORS = {
+    "Utah": "#7a263a", "Miami": "#115740", "Oklahoma State": "#e67e22",
+    "Illinois": "#ff5f05", "Arizona": "#ab0520", "Memphis": "#003087",
+    "Houston": "#c8102e", "Duke": "#003087", "Florida Atlantic": "#003366",
+    "North Texas": "#00853e", "Ohio State": "#bb0000", "Iowa State": "#c8102e",
+    "Georgia": "#ba0c2f", "Notre Dame": "#0c2340", "Wake Forest": "#9e7e38",
+    "Alabama": "#9e1b32", "Texas": "#bf5700", "BYU": "#002e5d",
+    "SMU": "#354ca1", "USC": "#990000", "LSU": "#461d7c",
+    "Ole Miss": "#14213d", "Missouri": "#f1b82d", "Texas State": "#501214",
+    "Tennessee": "#ff8200", "Oregon": "#154733", "Penn State": "#041e42",
+    "Michigan": "#00274c", "Clemson": "#f56600", "Florida State": "#782f40",
+}
+
+
+def _lookup_espn_player(player_name: str, team_name: str) -> dict:
+    try:
+        q = urllib.parse.quote(player_name)
+        url = f"https://site.web.api.espn.com/apis/common/v3/search?query={q}&limit=6&type=player"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+
+        candidates = [
+            item for item in payload.get("items", [])
+            if item.get("league") == "college-football"
+        ]
+        # Prefer matching team name if multiple athletes share the same name
+        chosen = None
+        for item in candidates:
+            rel_team = item.get("teamRelationships", [{}])[0].get("core", {}).get("displayName", "")
+            if team_name.lower() in rel_team.lower() or rel_team.lower() in team_name.lower():
+                chosen = item
+                break
+        if not chosen and candidates:
+            chosen = candidates[0]
+
+        if chosen:
+            athlete_id = str(chosen.get("id", ""))
+            core_team = chosen.get("teamRelationships", [{}])[0].get("core", {})
+            team_id = str(core_team.get("id", ""))
+            raw_color = str(core_team.get("color", "")).strip()
+            hex_color = f"#{raw_color}" if raw_color and len(raw_color) == 6 else TEAM_COLORS.get(team_name, "#25334a")
+            return {
+                "headshot": f"https://a.espncdn.com/i/headshots/college-football/players/full/{athlete_id}.png" if athlete_id else "",
+                "team_id": team_id,
+                "color": hex_color,
+            }
+    except Exception:
+        pass
+    return {"headshot": "", "team_id": "", "color": TEAM_COLORS.get(team_name, "#25334a")}
+
+
+def build_player_media_cache() -> dict:
+    cache = {}
+    if os.path.exists(MEDIA_CACHE_PATH):
+        try:
+            with open(MEDIA_CACHE_PATH, "r", encoding="utf-8") as f:
+                cache = json.load(f)
+        except Exception:
+            cache = {}
+
+    updated = False
+    for _, row in pool_df.iterrows():
+        name = str(row["player"]).strip()
+        team = str(row["team"]).strip()
+        if name not in cache:
+            cache[name] = _lookup_espn_player(name, team)
+            updated = True
+
+    if updated:
+        try:
+            with open(MEDIA_CACHE_PATH, "w", encoding="utf-8") as f:
+                json.dump(cache, f, indent=2)
+        except Exception:
+            pass
+    return cache
+
+
+PLAYER_MEDIA = build_player_media_cache()
 
 
 # --- Model Tools ---
@@ -224,7 +309,6 @@ def serve_frontend():
 def get_watchlist():
     sim = pool_df.copy()
     sim["live_score"] = model.predict(sim[FINAL_FEATURES])
-    # Merge actual season stats/records from board_df when available
     board_lookup = {}
     if "player" in board_df.columns:
         for _, r in board_df.iterrows():
@@ -232,8 +316,9 @@ def get_watchlist():
 
     rows = []
     for _, r in sim.iterrows():
-        name = str(r["player"])
-        b = board_lookup.get(name.strip().lower(), {})
+        name = str(r["player"]).strip()
+        team = str(r["team"]).strip()
+        b = board_lookup.get(name.lower(), {})
         tw = b.get("team_wins", r.get("team_wins"))
         tl = b.get("team_losses", r.get("team_losses"))
         if pd.notna(tw) and pd.notna(tl):
@@ -248,16 +333,20 @@ def get_watchlist():
         yds_val = b.get("total_yards", r.get("total_yards", 0))
         int_val = b.get("passing_INT", r.get("passing_INT"))
         score_val = b.get("predicted_vote_share", r.get("live_score", 0.0))
+        media = PLAYER_MEDIA.get(name, {})
 
         rows.append({
             "player": name,
-            "team": str(r["team"]),
+            "team": team,
             "position": str(r["position"]),
             "record": rec,
             "td": int(round(float(td_val))) if pd.notna(td_val) else 0,
             "yards": int(round(float(yds_val))) if pd.notna(yds_val) else 0,
             "ints": int(round(float(int_val))) if pd.notna(int_val) and str(r["position"]) == "QB" else None,
             "score": round(float(score_val), 4) if pd.notna(score_val) else 0.0,
+            "headshot": media.get("headshot", ""),
+            "team_id": media.get("team_id", ""),
+            "color": media.get("color", TEAM_COLORS.get(team, "#25334a")),
         })
 
     rows.sort(key=lambda x: x["score"], reverse=True)
