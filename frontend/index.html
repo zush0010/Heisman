@@ -233,5 +233,33 @@ $('promptChips').onclick=e=>{
   const chip=e.target.closest('[data-prompt]');
   if(chip && !$('chatInput').disabled)sendChatMessage(chip.dataset.prompt);
 };
+
+// Auto-sync players list with live backend /api/watchlist so Compare, Players, and Race tabs show real records & scores
+async function syncLiveWatchlist(){
+  try{
+    const res = await fetch(`${getApiBase()}/api/watchlist`);
+    if(!res.ok) return;
+    const data = await res.json();
+    if(!data.players || !data.players.length) return;
+    const liveMap = new Map(data.players.map(x => [x.player.toLowerCase(), x]));
+    for(const p of players){
+      const match = liveMap.get(p.name.toLowerCase());
+      if(match){
+        p.record = match.record;
+        p.score = match.score;
+        p.td = match.td;
+        p.yards = match.yards;
+        if(match.ints !== null) p.ints = match.ints;
+        p.kind = "Total offensive";
+      }
+    }
+    players.sort((a,b) => (b.score ?? -1) - (a.score ?? -1));
+    redrawCandidates();
+    const statusEl = $('loadStatus');
+    if(statusEl) statusEl.textContent = 'Synced live records and Random Forest scores from backend model.';
+  }catch(_){}
+}
+syncLiveWatchlist();
+
 </script>
 </body></html>
