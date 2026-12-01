@@ -127,3 +127,6 @@ Then open **`http://127.0.0.1:8000`** in your browser.
    * Once deployed, open your `https://your-service-name.onrender.com` URL. The frontend automatically connects to the same origin.
 
    * To update stats after weekly games, re-export `site_data.zip` from Colab, replace the 4 files in `data/`, and push to GitHub—Render will automatically redeploy.
+  
+   * Alternatively go to https://heisman.onrender.com to view the website
+
