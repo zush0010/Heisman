@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import urllib.parse
 import urllib.request
 import joblib
@@ -44,58 +45,120 @@ SYSTEM_INSTRUCTIONS = (
 )
 
 
-# --- ESPN Headshot & Team Metadata Cache ---
+# --- ESPN Team Roster & Headshot Resolver ---
 MEDIA_CACHE_PATH = "data/player_media_cache.json"
-TEAM_COLORS = {
-    "Utah": "#7a263a", "Miami": "#115740", "Oklahoma State": "#e67e22",
-    "Illinois": "#ff5f05", "Arizona": "#ab0520", "Memphis": "#003087",
-    "Houston": "#c8102e", "Duke": "#003087", "Florida Atlantic": "#003366",
-    "North Texas": "#00853e", "Ohio State": "#bb0000", "Iowa State": "#c8102e",
-    "Georgia": "#ba0c2f", "Notre Dame": "#0c2340", "Wake Forest": "#9e7e38",
-    "Alabama": "#9e1b32", "Texas": "#bf5700", "BYU": "#002e5d",
-    "SMU": "#354ca1", "USC": "#990000", "LSU": "#461d7c",
-    "Ole Miss": "#14213d", "Missouri": "#f1b82d", "Texas State": "#501214",
-    "Tennessee": "#ff8200", "Oregon": "#154733", "Penn State": "#041e42",
-    "Michigan": "#00274c", "Clemson": "#f56600", "Florida State": "#782f40",
+
+# ESPN College Football Team IDs & Primary Hex Colors
+ESPN_TEAMS = {
+    "utah": ("254", "#7a263a"),
+    "miami": ("2390", "#115740"),
+    "oklahoma state": ("197", "#e67e22"),
+    "illinois": ("356", "#ff5f05"),
+    "arizona": ("12", "#ab0520"),
+    "memphis": ("235", "#003087"),
+    "houston": ("248", "#c8102e"),
+    "duke": ("150", "#003087"),
+    "florida atlantic": ("2226", "#003366"),
+    "north texas": ("249", "#00853e"),
+    "ohio state": ("194", "#bb0000"),
+    "iowa state": ("66", "#c8102e"),
+    "georgia": ("61", "#ba0c2f"),
+    "notre dame": ("87", "#0c2340"),
+    "wake forest": ("154", "#9e7e38"),
+    "alabama": ("333", "#9e1b32"),
+    "texas": ("251", "#bf5700"),
+    "byu": ("252", "#002e5d"),
+    "smu": ("2567", "#354ca1"),
+    "usc": ("30", "#990000"),
+    "lsu": ("99", "#461d7c"),
+    "ole miss": ("145", "#14213d"),
+    "missouri": ("142", "#f1b82d"),
+    "texas state": ("326", "#501214"),
+    "tennessee": ("2633", "#ff8200"),
+    "oregon": ("2483", "#154733"),
+    "penn state": ("213", "#041e42"),
+    "michigan": ("130", "#00274c"),
+    "clemson": ("228", "#f56600"),
+    "florida state": ("52", "#782f40"),
+    "indiana": ("84", "#990000"),
+    "texas a&m": ("245", "#500000"),
+    "south carolina": ("2579", "#73000a"),
+    "kansas state": ("2306", "#512888"),
+    "colorado": ("38", "#cfb87c"),
+    "boise state": ("68", "#0033a0"),
+    "vanderbilt": ("238", "#866d4b"),
+    "louisville": ("97", "#ad0000"),
+    "georgia tech": ("59", "#b3a369"),
+    "virginia": ("258", "#232d4b"),
+    "california": ("25", "#003262"),
+    "stanford": ("24", "#8c1515"),
+    "ucla": ("26", "#2d68c4"),
+    "washington": ("264", "#4b2e83"),
+    "florida": ("57", "#0021a5"),
+    "auburn": ("2", "#0c2340"),
+    "arkansas": ("8", "#9d2235"),
+    "kentucky": ("96", "#0033a0"),
+    "mississippi state": ("344", "#660000"),
+    "oklahoma": ("201", "#841617"),
+    "tcu": ("2628", "#4d1979"),
+    "baylor": ("239", "#154734"),
+    "texas tech": ("2641", "#cc0000"),
+    "west virginia": ("277", "#002855"),
+    "kansas": ("2305", "#0051ba"),
+    "cincinnati": ("2132", "#e00122"),
+    "ucf": ("2116", "#ba9b37"),
+    "nebraska": ("158", "#e41c38"),
+    "iowa": ("2294", "#ffcd00"),
+    "wisconsin": ("275", "#c5050c"),
+    "minnesota": ("135", "#7a0019"),
+    "northwestern": ("77", "#4e2a84"),
+    "purdue": ("2509", "#ceb888"),
+    "michigan state": ("127", "#18453b"),
+    "maryland": ("120", "#e03a3e"),
+    "rutgers": ("164", "#cc0033"),
+    "pittsburgh": ("221", "#003594"),
+    "syracuse": ("183", "#f76900"),
+    "boston college": ("103", "#98002e"),
+    "nc state": ("152", "#cc0000"),
+    "north carolina": ("153", "#7bafd4"),
+    "virginia tech": ("259", "#630031"),
+    "tulane": ("2655", "#006747"),
+    "unlv": ("2439", "#cf0a2c"),
+    "fresno state": ("278", "#db0032"),
+    "san jose state": ("23", "#0055a2"),
+    "army": ("349", "#d4bf91"),
+    "navy": ("2426", "#00205b"),
 }
 
 
-def _lookup_espn_player(player_name: str, team_name: str) -> dict:
+def _norm_name(s: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(s).lower())
+
+
+def _fetch_espn_roster(team_id: str) -> dict:
+    """Fetches a team's full ESPN roster and returns {_norm_name(athlete): headshot_url}."""
+    roster_map = {}
+    if not team_id:
+        return roster_map
     try:
-        q = urllib.parse.quote(player_name)
-        url = f"https://site.web.api.espn.com/apis/common/v3/search?query={q}&limit=6&type=player"
+        url = f"https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams/{team_id}/roster"
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=4) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
 
-        candidates = [
-            item for item in payload.get("items", [])
-            if item.get("league") == "college-football"
-        ]
-        # Prefer matching team name if multiple athletes share the same name
-        chosen = None
-        for item in candidates:
-            rel_team = item.get("teamRelationships", [{}])[0].get("core", {}).get("displayName", "")
-            if team_name.lower() in rel_team.lower() or rel_team.lower() in team_name.lower():
-                chosen = item
-                break
-        if not chosen and candidates:
-            chosen = candidates[0]
-
-        if chosen:
-            athlete_id = str(chosen.get("id", ""))
-            core_team = chosen.get("teamRelationships", [{}])[0].get("core", {})
-            team_id = str(core_team.get("id", ""))
-            raw_color = str(core_team.get("color", "")).strip()
-            hex_color = f"#{raw_color}" if raw_color and len(raw_color) == 6 else TEAM_COLORS.get(team_name, "#25334a")
-            return {
-                "headshot": f"https://a.espncdn.com/i/headshots/college-football/players/full/{athlete_id}.png" if athlete_id else "",
-                "team_id": team_id,
-                "color": hex_color,
-            }
+        for group in data.get("athletes", []):
+            items = group.get("items", []) if isinstance(group, dict) else []
+            for ath in items:
+                full_name = ath.get("fullName") or ath.get("displayName") or ""
+                aid = str(ath.get("id", ""))
+                hs = ath.get("headshot", {}).get("href") if isinstance(ath.get("headshot"), dict) else ""
+                if not hs and aid:
+                    hs = f"https://a.espncdn.com/i/headshots/college-football/players/full/{aid}.png"
+                if full_name and hs:
+                    roster_map[_norm_name(full_name)] = hs
     except Exception:
         pass
-    return {"headshot": "", "team_id": "", "color": TEAM_COLORS.get(team_name, "#25334a")}
+    return roster_map
 
 
 def build_player_media_cache() -> dict:
@@ -107,12 +170,22 @@ def build_player_media_cache() -> dict:
         except Exception:
             cache = {}
 
-    updated = False
+    # Group pool players by team so we only make 1 roster API call per team
+    teams_needed = {}
     for _, row in pool_df.iterrows():
         name = str(row["player"]).strip()
         team = str(row["team"]).strip()
-        if name not in cache:
-            cache[name] = _lookup_espn_player(name, team)
+        cached = cache.get(name, {})
+        if not cached.get("headshot"):
+            teams_needed.setdefault(team, []).append(name)
+
+    updated = False
+    for team, names in teams_needed.items():
+        tid, color = ESPN_TEAMS.get(team.lower(), ("", "#25334a"))
+        roster_map = _fetch_espn_roster(tid)
+        for name in names:
+            hs = roster_map.get(_norm_name(name), "")
+            cache[name] = {"headshot": hs, "team_id": tid, "color": color}
             updated = True
 
     if updated:
@@ -312,13 +385,13 @@ def get_watchlist():
     board_lookup = {}
     if "player" in board_df.columns:
         for _, r in board_df.iterrows():
-            board_lookup[str(r["player"]).strip().lower()] = r.to_dict()
+            board_lookup[_norm_name(r["player"])] = r.to_dict()
 
     rows = []
     for _, r in sim.iterrows():
         name = str(r["player"]).strip()
         team = str(r["team"]).strip()
-        b = board_lookup.get(name.lower(), {})
+        b = board_lookup.get(_norm_name(name), {})
         tw = b.get("team_wins", r.get("team_wins"))
         tl = b.get("team_losses", r.get("team_losses"))
         if pd.notna(tw) and pd.notna(tl):
@@ -333,10 +406,12 @@ def get_watchlist():
         yds_val = b.get("total_yards", r.get("total_yards", 0))
         int_val = b.get("passing_INT", r.get("passing_INT"))
         score_val = b.get("predicted_vote_share", r.get("live_score", 0.0))
+        tid_default, color_default = ESPN_TEAMS.get(team.lower(), ("", "#25334a"))
         media = PLAYER_MEDIA.get(name, {})
 
         rows.append({
             "player": name,
+            "norm": _norm_name(name),
             "team": team,
             "position": str(r["position"]),
             "record": rec,
@@ -345,8 +420,8 @@ def get_watchlist():
             "ints": int(round(float(int_val))) if pd.notna(int_val) and str(r["position"]) == "QB" else None,
             "score": round(float(score_val), 4) if pd.notna(score_val) else 0.0,
             "headshot": media.get("headshot", ""),
-            "team_id": media.get("team_id", ""),
-            "color": media.get("color", TEAM_COLORS.get(team, "#25334a")),
+            "team_id": media.get("team_id") or tid_default,
+            "color": media.get("color") or color_default,
         })
 
     rows.sort(key=lambda x: x["score"], reverse=True)
