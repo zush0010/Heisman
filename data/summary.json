@@ -1,0 +1,33 @@
+{
+  "final_features": [
+    "passing_YDS",
+    "passing_TD",
+    "passing_INT",
+    "passing_PCT",
+    "passing_YPA",
+    "rushing_YDS",
+    "rushing_TD",
+    "rushing_YPC",
+    "receiving_REC",
+    "receiving_YDS",
+    "receiving_TD",
+    "interceptions_INT",
+    "kickReturns_TD",
+    "puntReturns_TD",
+    "total_yards",
+    "total_TD",
+    "win_pct",
+    "is_power",
+    "pos_QB",
+    "pos_RB",
+    "pos_WR",
+    "total_yards_pct",
+    "total_TD_pct",
+    "late_losses",
+    "early_losses"
+  ],
+  "win_pct_floor": 0.5833333333333334,
+  "power_conference_rule": true,
+  "data_through": "2026-11-29",
+  "backtest_winners_picked": "12 of 17"
+}
