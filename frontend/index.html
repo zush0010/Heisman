@@ -33,18 +33,66 @@ body{background:#090f19}header{padding:15px 3%;justify-content:space-between}.br
 .chipBtn:hover{background:#ffffff10;border-color:#e7c37e66}
 .endpointInput{width:100%;background:#0e1724;color:var(--text);border:1px solid #2b3b50;border-radius:10px;padding:9px 11px;font:13px monospace;margin-top:6px}
 @media(max-width:1000px){.chatLayout{display:block}.chatWindow{height:480px;margin-bottom:16px}}
+
+/* Market Weight Slider & FLIP Card Transitions */
+.blendControl{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin:18px 0;border:1px solid #e7c37e44;background:linear-gradient(135deg,rgba(26,39,60,.96),rgba(13,21,34,.96))}
+.sliderWrap{flex:1;min-width:260px}
+.sliderLabels{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:8px;letter-spacing:.04em}
+input[type=range].blendRange{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:999px;background:linear-gradient(90deg,#e7c37e,#7bd2ae);outline:none;cursor:pointer}
+input[type=range].blendRange::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--gold);box-shadow:0 4px 12px rgba(0,0,0,.5);cursor:grab}
+input[type=range].blendRange::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--gold);box-shadow:0 4px 12px rgba(0,0,0,.5);cursor:grab}
+.presetBtns{display:flex;gap:6px;flex-wrap:wrap}
+.presetBtn{background:#ffffff0a;border:1px solid var(--line);color:var(--text);padding:7px 11px;border-radius:999px;font:700 11px Inter,sans-serif;cursor:pointer;letter-spacing:.05em}
+.presetBtn:hover,.presetBtn.active{background:var(--gold);color:#111824;border-color:var(--gold)}
+.playerCard{will-change:transform}
+#board tr{will-change:transform}
 </style>
 </head>
 <body>
 <header><div class="brand">◈ THE HEISMAN LAB <span style="font-size:11px;opacity:.75">/ V8</span></div><nav id="nav"></nav></header>
 <main>
-<section id="race" class="active"><div class="hero"><div class="heroContent"><div class="eyebrow">CASE 02 · HEISMAN FORECASTING</div><h1>Greatness.<br><span style="color:var(--gold)">Quantified.</span></h1><p class="lead">Can a machine predict college football’s most prestigious award? Seventeen seasons of data. One prediction.</p></div></div><div class="stats"><div class="card stat"><div class="muted">Historical winner accuracy</div><div class="big">64.7%</div><div>11 of 17 seasons</div></div><div class="card stat"><div class="muted">Training observations</div><div class="big">2,125</div><div>Candidate player-seasons</div></div><div class="card stat"><div class="muted">Model type</div><div class="big">500</div><div>Tree random forest</div></div><div class="card stat"><div class="muted">Featured contenders</div><div class="big">25</div><div>Current-season watchlist</div></div></div><div class="topline"><h3>2026 candidate watchlist</h3><div class="sub">Actual statistics through November 28, 2026 · watchlist, not a refreshed model ranking</div></div><div class="boardWrap card"><table><thead><tr><th>No.</th><th>Player</th><th>Pos</th><th>Team</th><th>Record</th><th>Primary TDs (pass/rush/rec)</th><th>Earlier model score</th></tr></thead><tbody id="board"></tbody></table></div><div class="topline"><h3>Feature cards</h3><div class="sub">Select a contender to explore their season.</div></div><div class="grid10" id="topCards"></div></section>
+<section id="race" class="active"><div class="hero"><div class="heroContent"><div class="eyebrow">CASE 02 · HEISMAN FORECASTING</div><h1>Greatness.<br><span style="color:var(--gold)">Quantified.</span></h1><p class="lead">Can a machine predict college football’s most prestigious award? Seventeen seasons of data. One prediction.</p></div></div><div class="stats"><div class="card stat"><div class="muted">Historical winner accuracy</div><div class="big">64.7%</div><div>11 of 17 seasons</div></div><div class="card stat"><div class="muted">Training observations</div><div class="big">2,125</div><div>Candidate player-seasons</div></div><div class="card stat"><div class="muted">Model type</div><div class="big">500</div><div>Tree random forest</div></div><div class="card stat"><div class="muted">Featured contenders</div><div class="big">25</div><div>Current-season watchlist</div></div></div><div class="card blendControl" id="raceBlendCard">
+  <div style="max-width:340px">
+    <div class="eyebrow">HYBRID MODEL BLENDER</div>
+    <h3 style="margin:6px 0 4px;font-size:20px">Stats Model vs. Polymarket</h3>
+    <div class="sub" id="polySyncNote">Slide to blend box-score Random Forest predictions with live Polymarket implied odds.</div>
+  </div>
+  <div class="sliderWrap">
+    <div class="sliderLabels">
+      <span id="raceStatsPct" style="color:var(--gold)">100% Stats Model</span>
+      <span id="raceMarketPct" style="color:var(--green)">0% Polymarket</span>
+    </div>
+    <input type="range" min="0" max="100" value="0" class="blendRange" id="raceWeightSlider" aria-label="Polymarket blend weight">
+    <div class="presetBtns" style="margin-top:10px">
+      <button type="button" class="presetBtn active" data-weight="0">Pure Stats (0%)</button>
+      <button type="button" class="presetBtn" data-weight="35">Balanced Hybrid (35%)</button>
+      <button type="button" class="presetBtn" data-weight="50">50 / 50 Split</button>
+      <button type="button" class="presetBtn" data-weight="100">Pure Market (100%)</button>
+    </div>
+  </div>
+</div>
+<div class="topline"><h3>2026 candidate watchlist</h3><div class="sub">Actual statistics through November 28, 2026 · live hybrid ranking</div></div><div class="boardWrap card"><table><thead><tr><th>No.</th><th>Player</th><th>Pos</th><th>Team</th><th>Record</th><th>Primary TDs</th><th>Model Score</th><th>Polymarket</th><th>Blended Index</th></tr></thead><tbody id="board"></tbody></table></div><div class="topline"><h3>Feature cards</h3><div class="sub">Select a contender to explore their season.</div></div><div class="grid10" id="topCards"></div></section>
 <section id="players"><div class="eyebrow">TOP 25 CONTENDERS</div><h1>Players</h1><div class="note">25-player watchlist · actual position-specific season production through November 28. Earlier model scores are shown separately where available.</div><div class="grid10" id="playersGrid" style="margin-top:18px"></div><div class="profileHero" style="margin-top:20px"><div id="profileCover" class="coverPanel"></div><div class="card" id="profilePanel"></div></div></section>
 <section id="compare"><div class="eyebrow">HEAD-TO-HEAD</div><h1>Compare</h1><div class="split"><div class="card"><div class="muted" style="margin-bottom:8px">Player A</div><select id="leftSel"></select></div><div class="card"><div class="muted" style="margin-bottom:8px">Player B</div><select id="rightSel"></select></div></div><div class="compareCols" style="margin-top:18px"><div id="leftMini"></div><div id="rightMini"></div></div><div class="card" id="compareTable" style="margin-top:18px"></div></section>
 <section id="time"><div class="eyebrow">HISTORICAL INSERTION</div><h1>Time Machine</h1><div class="note">Explore historic winners and the challenges of comparing players across eras. Historical profiles only; new model rankings require the trained model.</div><div class="gallery" id="legendGrid" style="margin-top:18px"></div><div class="legendPanel"><div id="legendVisual" class="coverPanel"></div><div id="legendInfo" class="card legendDetail"></div></div></section>
 <section id="history"><div class="eyebrow">WHAT MATTERS</div><h1>What wins the Heisman?</h1><div class="stats"><div class="card stat"><div class="muted">QB share of winners</div><div class="big">77.3%</div><div>17 of 22 awards</div></div><div class="card stat"><div class="muted">Average finalist team wins</div><div class="big">11.1</div><div>vs. 6.9 for other candidates</div></div><div class="card stat"><div class="muted">Finalist TD production</div><div class="big">+42%</div><div>32.1 vs. 22.6 touchdowns</div></div></div><div class="row"><div class="span6"><div class="card"><h3 style="margin-top:0">Position distribution</h3><div id="posBars"></div></div></div><div class="span6"><div class="card"><h3 style="margin-top:0">What separates finalists?</h3><div id="finalistBars"></div></div></div><div class="span12"><div class="card"><h3 style="margin-top:0">Model feature importance</h3><div id="importance"></div></div></div></div></section>
 <section id="backtest"><div class="eyebrow">VALIDATION</div><h1>Can the model pick a winner?</h1><div class="stats"><div class="card stat"><div class="muted">Random forest</div><div class="big">64.7%</div><div>11 / 17 winners</div></div><div class="card stat"><div class="muted">Simple baseline</div><div class="big">41.2%</div><div>7 / 17 winners</div></div><div class="card stat"><div class="muted">Quarterback winners</div><div class="big">84.6%</div><div>11 / 13 correct</div></div><div class="card stat"><div class="muted">Non-QB winners</div><div class="big">0%</div><div>0 / 4 correct</div></div></div><div class="backtestGrid"><div class="card"><div class="topline" style="margin-top:0"><h3 style="font-size:24px">Season-by-season results</h3><select id="btFilter" style="max-width:180px"><option>All</option><option>Correct</option><option>Misses</option></select></div><div class="boardWrap"><table><thead><tr><th>Year</th><th>Model prediction</th><th>Actual winner</th><th>Result</th></tr></thead><tbody id="backtestRows"></tbody></table></div></div><div class="card missList"><h3 style="margin-top:0">Why the misses matter</h3><div class="miss"><strong>Non-QB blind spot</strong><div class="muted">Missed Mark Ingram, Derrick Henry, DeVonta Smith, Travis Hunter.</div></div><div class="miss"><strong>Candidate-screening issue</strong><div class="muted">Offensive yardage screening naturally suppresses defenders.</div></div><div class="miss"><strong>Narrative isn't in the model</strong><div class="muted">Momentum, signature moments, and voter psychology are still real.</div></div><div class="miss"><strong>Team context matters</strong><div class="muted">Statistics alone do not fully explain human voting behavior.</div></div></div></div></section>
-<section id="market"><div class="eyebrow">MARKET CHECK</div><h1>Markets</h1><div class="note">Market snapshot · November 30, 2026 (sources captured at different times). Not live. Compare market expectations with the earlier model forecast.</div><div class="marketGrid" style="margin-top:18px"><div class="card marketCard"><div class="marketTop"><div class="eyebrow">KALSHI</div><h3 style="margin:8px 0 0">Heisman odds market</h3><div class="sub">Snapshot from official market page</div></div><div class="marketBody" id="kalshiBox"></div></div><div class="card marketCard"><div class="marketTop"><div class="eyebrow">POLYMARKET</div><h3 style="margin:8px 0 0">Prediction market</h3><div class="sub">Snapshot from official market page</div></div><div class="marketBody" id="polyBox"></div></div><div class="card marketCard"><div class="marketTop"><div class="eyebrow">FANDUEL</div><h3 style="margin:8px 0 0">Sportsbook odds</h3><div class="sub">Snapshot from FanDuel Research</div></div><div class="marketBody" id="fdBox"></div></div></div></section>
+<section id="market"><div class="eyebrow">MARKET CHECK</div><h1>Markets</h1><div class="note">Live Polymarket Gamma API odds paired with Kalshi & FanDuel snapshots. Adjust the slider below to see how blending market wisdom shifts the standings.</div>
+<div class="card blendControl">
+  <div style="max-width:340px">
+    <div class="eyebrow">SYNCED WEIGHT CONTROL</div>
+    <h3 style="margin:6px 0 4px;font-size:20px">Market Influence Slider</h3>
+    <div class="sub">Synced with The Race tab and the Model Analyst chatbot.</div>
+  </div>
+  <div class="sliderWrap">
+    <div class="sliderLabels">
+      <span id="mktStatsPct" style="color:var(--gold)">100% Stats Model</span>
+      <span id="mktMarketPct" style="color:var(--green)">0% Polymarket</span>
+    </div>
+    <input type="range" min="0" max="100" value="0" class="blendRange" id="mktWeightSlider" aria-label="Polymarket blend weight mirror">
+  </div>
+</div>
+<div class="marketGrid" style="margin-top:18px"><div class="card marketCard"><div class="marketTop"><div class="eyebrow">KALSHI</div><h3 style="margin:8px 0 0">Heisman odds market</h3><div class="sub">Snapshot from official market page</div></div><div class="marketBody" id="kalshiBox"></div></div><div class="card marketCard"><div class="marketTop"><div class="eyebrow">POLYMARKET</div><h3 style="margin:8px 0 0">Prediction market</h3><div class="sub">Snapshot from official market page</div></div><div class="marketBody" id="polyBox"></div></div><div class="card marketCard"><div class="marketTop"><div class="eyebrow">FANDUEL</div><h3 style="margin:8px 0 0">Sportsbook odds</h3><div class="sub">Snapshot from FanDuel Research</div></div><div class="marketBody" id="fdBox"></div></div></div></section>
 <section id="blind"><div class="eyebrow">2026 · THE CLASS BALLOT</div><h1>You decide.</h1><p class="lead">Forget the names, schools and model scores. Compare the numbers. Crown your own Heisman winner.</p><div class="card" id="voteArena" style="margin-top:22px"></div><div class="card" style="margin-top:18px"><h3>How to vote</h3><p>Ask for a show of hands, then click the majority choice. The winner advances. Identities stay hidden until the final reveal. All 25 candidates are from 2026. QB passing, RB rushing and WR receiving statistics are actual recorded totals through November 28.</p></div></section>
 <section id="analyst">
   <div class="eyebrow">LIVE MODEL INTERROGATION · OPENAI FUNCTION CALLING</div>
@@ -85,6 +133,7 @@ body{background:#090f19}header{padding:15px 3%;justify-content:space-between}.br
           <button type="button" class="chipBtn" data-prompt="What if Devon Dampier finishes with 38 passing TDs and 0 late-season losses? How does his predicted vote share change?">3. Simulate Devon Dampier with 38 passing TDs</button>
           <button type="button" class="chipBtn" data-prompt="What if Drew Mestemaker's team win percentage rises to 0.917 (11-1) with 0 late losses?">4. Test team record impact on Drew Mestemaker</button>
           <button type="button" class="chipBtn" data-prompt="What happens if a candidate's win percentage drops to 0.667—do they pass the historical eligibility floor?">5. Test the historical win-percentage floor</button>
+          <button type="button" class="chipBtn" data-prompt="Compare our Random Forest rankings against live Polymarket odds using my current slider weight. Where is the biggest divergence?">6. Compare Random Forest vs. live Polymarket odds</button>
         </div>
       </div>
 
@@ -146,13 +195,110 @@ const fs=document.createElement('button');fs.textContent='⛶ Full screen';fs.cl
 
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const originalPhotos=new Map(players.map(p=>[p.name,p]));
-const countNote=document.createElement('p');countNote.className='sub';countNote.id='countNote';$('board').closest('table').before(countNote);
-function redrawCandidates(){
- countNote.textContent=`${players.length} candidates · actual season statistics · earlier model scores where available`;
- $('topCards').innerHTML=players.slice(0,3).map(topPlayerCard).join('');$('playersGrid').innerHTML=players.map(topPlayerCard).join('');
- $('board').innerHTML=players.map((p,i)=>`<tr tabindex="0" role="button" data-player="${i}" style="cursor:pointer"><td>#${i+1}</td><td><strong>${esc(p.name)}</strong></td><td>${esc(p.pos)}</td><td>${esc(p.team)}</td><td>${esc(p.record)}</td><td>${p.td} ${p.kind.toLowerCase()}</td><td>${(p.score==null?"—":p.score.toFixed(3))}</td></tr>`).join('');
- for(const id of ['leftSel','rightSel'])$(id).innerHTML=players.map((p,i)=>`<option value="${i}">#${i+1} ${esc(p.name)}</option>`).join('');$('rightSel').value=1;profile(0);compare();document.querySelectorAll('[data-player]').forEach(x=>{x.tabIndex=0;x.setAttribute('role','button')});resetBallot();
+let marketWeight = 0.0; // 0.0 = 100% Stats Model, 1.0 = 100% Polymarket
+
+// Seed initial fallback Polymarket probs & normalized shares before live /api/watchlist returns
+const seedPoly = {"Jeremiah Smith":0.81,"Devon Dampier":0.06,"Darian Mensah":0.029,"Gunner Stockton":0.011,"Drew Mestemaker":0.010,"Conner Weigman":0.008,"Gio Lopez":0.008,"CJ Carr":0.007,"Arch Manning":0.006,"Noah Fifita":0.005};
+function recomputeShares(){
+  const tot = players.reduce((acc,p)=>acc+(p.score??0),0) || 1;
+  for(const p of players){
+    if(p.market_prob == null) p.market_prob = seedPoly[p.name] ?? 0;
+    p.model_share = (p.score??0) / tot;
+    p.blended = (1 - marketWeight) * p.model_share + marketWeight * p.market_prob;
+  }
 }
+recomputeShares();
+
+// Upgrade topPlayerCard to also display Polymarket % badge and Blended Index when slider > 0
+topPlayerCard = function(p,i){
+  const bannerContent=p.photo?`<img src="${p.photo}" alt="${p.name}" onerror="this.onerror=null;${p.headshot?`this.src='${p.headshot}';this.style.objectFit='contain';this.style.objectPosition='bottom center';this.style.paddingTop='14px'`:`this.hidden=true`}">`:(p.headshot?`<img src="${p.headshot}" alt="${p.name}" onerror="this.hidden=true" style="object-fit:contain;object-position:bottom center;padding-top:14px">`:`<div style="height:100%;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:900;letter-spacing:-.05em;color:#ffffff18">${initials(p.name)}</div>`);
+  const mktPct = p.market_prob > 0 ? `${(p.market_prob*100).toFixed(1)}% Mkt` : '0% Mkt';
+  const mainVal = marketWeight > 0 ? `${(p.blended*100).toFixed(1)}%` : (p.score==null?"—":p.score.toFixed(3));
+  const subLbl = marketWeight > 0 ? `blended index (${Math.round(marketWeight*100)}% mkt)` : 'model score';
+  return `<article class="playerCard clickable" data-flip-key="${esc(p.name)}" data-player="${i}" style="--pc:${p.color};--bgimg:${cardBg(i)}"><div class="playerBanner" style="background:linear-gradient(145deg,${p.color||'#1e2e44'},#0e1724)!important">${bannerContent}</div><div class="playerInner"><div class="rankBadge">#${i+1}</div><img class="logo" src="${teamLogo(p.team_id)}" alt="${p.team} logo" onerror="this.style.display='none'"><div style="margin-top:14px" class="muted">${p.team} · ${p.pos}</div><h3 style="font-size:28px;line-height:1.03;letter-spacing:-.04em;margin:6px 0 8px">${p.name}</h3><div class="meta"><span class="pill">${p.record}</span><span class="pill">${p.td} TD</span><span class="pill" style="border-color:#7bd2ae44;color:var(--green)">${mktPct}</span></div><div class="score">${mainVal}</div><div class="muted">${subLbl}</div>${p.source?`<a class="photoCredit" href="${p.source}" target="_blank" rel="noopener">Photo · ${p.caption} ↗</a>`:(p.headshot?`<span class="photoCredit">ESPN Athlete Cutout</span>`:"")}</div></article>`;
+};
+
+const countNote=document.createElement('p');countNote.className='sub';countNote.id='countNote';$('board').closest('table').before(countNote);
+
+function flipAnimate(container, selector, mutateFn){
+  const firstRects = new Map();
+  container.querySelectorAll(selector).forEach(el => {
+    const k = el.dataset.flipKey;
+    if(k) firstRects.set(k, el.getBoundingClientRect());
+  });
+  mutateFn();
+  if(!firstRects.size) return;
+  container.querySelectorAll(selector).forEach(el => {
+    const k = el.dataset.flipKey;
+    const first = firstRects.get(k);
+    if(!first) return;
+    const last = el.getBoundingClientRect();
+    const dx = first.left - last.left;
+    const dy = first.top - last.top;
+    if(Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5){
+      el.style.transition = 'none';
+      el.style.transform = `translate(${dx}px, ${dy}px)`;
+      requestAnimationFrame(() => {
+        el.style.transition = 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)';
+        el.style.transform = '';
+      });
+    }
+  });
+}
+
+function redrawCandidates(animate = false){
+ recomputeShares();
+ countNote.textContent=`${players.length} candidates · ${Math.round((1-marketWeight)*100)}% Random Forest model + ${Math.round(marketWeight*100)}% Polymarket`;
+ const renderAll = () => {
+   $('topCards').innerHTML=players.slice(0,4).map(topPlayerCard).join('');
+   $('playersGrid').innerHTML=players.map(topPlayerCard).join('');
+   $('board').innerHTML=players.map((p,i)=>`<tr data-flip-key="${esc(p.name)}" tabindex="0" role="button" data-player="${i}" style="cursor:pointer"><td>#${i+1}</td><td><strong>${esc(p.name)}</strong></td><td>${esc(p.pos)}</td><td>${esc(p.team)}</td><td>${esc(p.record)}</td><td>${p.td} ${p.kind.toLowerCase()}</td><td>${(p.score==null?"—":p.score.toFixed(3))}</td><td style="color:var(--green);font-weight:700">${p.market_prob>0?(p.market_prob*100).toFixed(1)+'%':'—'}</td><td style="color:var(--gold);font-weight:800">${(p.blended*100).toFixed(1)}%</td></tr>`).join('');
+ };
+ if(animate){
+   flipAnimate($('topCards'), '.playerCard', () => {
+     flipAnimate($('playersGrid'), '.playerCard', () => {
+       flipAnimate($('board'), 'tr', renderAll);
+     });
+   });
+ }else{
+   renderAll();
+ }
+ for(const id of ['leftSel','rightSel']){
+   const prev = $(id).value;
+   $(id).innerHTML=players.map((p,i)=>`<option value="${i}">#${i+1} ${esc(p.name)}</option>`).join('');
+   if(prev !== '' && +prev < players.length) $(id).value = prev;
+ }
+ if(!$('rightSel').value) $('rightSel').value=1;
+ profile(0);compare();document.querySelectorAll('[data-player]').forEach(x=>{x.tabIndex=0;x.setAttribute('role','button')});
+ if(!animate) resetBallot();
+}
+
+function setMarketWeight(pct, animate = true){
+  const clamped = Math.max(0, Math.min(100, Number(pct)));
+  marketWeight = clamped / 100;
+  const sPct = `${100 - clamped}% Stats Model`;
+  const mPct = `${clamped}% Polymarket`;
+  if($('raceWeightSlider')) $('raceWeightSlider').value = clamped;
+  if($('mktWeightSlider')) $('mktWeightSlider').value = clamped;
+  if($('raceStatsPct')) $('raceStatsPct').textContent = sPct;
+  if($('raceMarketPct')) $('raceMarketPct').textContent = mPct;
+  if($('mktStatsPct')) $('mktStatsPct').textContent = sPct;
+  if($('mktMarketPct')) $('mktMarketPct').textContent = mPct;
+  document.querySelectorAll('.presetBtn').forEach(b => b.classList.toggle('active', Number(b.dataset.weight) === clamped));
+
+  recomputeShares();
+  players.sort((a,b) => {
+    if(marketWeight === 0) return (b.score ?? -1) - (a.score ?? -1);
+    return b.blended - a.blended;
+  });
+  redrawCandidates(animate);
+}
+
+if($('raceWeightSlider')) $('raceWeightSlider').oninput = e => setMarketWeight(e.target.value, true);
+if($('mktWeightSlider')) $('mktWeightSlider').oninput = e => setMarketWeight(e.target.value, true);
+document.querySelectorAll('.presetBtn').forEach(btn => {
+  btn.onclick = () => setMarketWeight(btn.dataset.weight, true);
+});
 $('load25').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;const rows=JSON.parse(await file.text());if(!Array.isArray(rows)||rows.length<25)throw Error('Need at least 25 exported rows');const parsed=rows.slice(0,25).map(r=>{for(const k of ['player','position','team','team_wins','team_losses','total_TD','total_yards','passing_INT','predicted_vote_share'])if(r[k]==null)throw Error('Missing '+k);if(![r.team_wins,r.team_losses,r.total_TD,r.total_yards,r.passing_INT].every(Number.isInteger)||!Number.isFinite(r.predicted_vote_share))throw Error('Invalid numeric data');let old=originalPhotos.get(r.player)||{};return {...old,name:esc(r.player),team:esc(r.team),pos:esc(r.position),record:`${r.team_wins}-${r.team_losses}`,kind:"Total offensive",td:r.total_TD,yards:r.total_yards,ints:r.passing_INT,score:r.predicted_vote_share,color:old.color||'#25334a',photo:old.photo||'',source:old.source||'',caption:old.caption||'Photo unavailable',team_id:old.team_id||''};});parsed.sort((a,b)=>b.score-a.score);players.splice(0,players.length,...parsed);redrawCandidates();$('loadStatus').textContent='25 actual model rows loaded successfully. Missing photos are not substituted.';}catch(err){$('loadStatus').textContent=err.message;}};
 let contestants=[],nextRound=[],match=0,round=1,played=0,selected=null,finished=false;
 function resetBallot(){contestants=players.map((p,i)=>({p,i})); // fixed interleaving avoids exposing model ranks
@@ -217,7 +363,7 @@ async function sendChatMessage(text){
     const res=await fetch(`${getApiBase()}/api/chat`,{
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({message:msg,previous_response_id:previousResponseId})
+      body:JSON.stringify({message:msg,previous_response_id:previousResponseId,market_weight:marketWeight})
     });
     if(!res.ok){
       const errBody=await res.text();
@@ -228,7 +374,7 @@ async function sendChatMessage(text){
     botBubble.innerHTML=renderBotMarkdown(data.reply);
     $('chatLog').scrollTop=$('chatLog').scrollHeight;
   }catch(err){
-    botBubble.textContent=`Could not reach the FastAPI model backend at ${getApiBase()}/api/chat.\n\nMake sure uvicorn is running (uvicorn app:app --reload) and ALLOWED_ORIGINS includes your frontend origin.`;
+    botBubble.textContent=`Chat request failed (${err.message}). Verify OPENAI_API_KEY and ALLOWED_ORIGINS in Render Environment settings.`;
     console.error(err);
   }finally{
     $('chatInput').disabled=false;
@@ -293,14 +439,21 @@ async function syncLiveWatchlist(){
         p.td = match.td;
         p.yards = match.yards;
         if(match.ints !== null) p.ints = match.ints;
+        if(match.market_prob != null) p.market_prob = match.market_prob;
         if(match.headshot) p.headshot = match.headshot;
         if(match.team_id) p.team_id = match.team_id;
         if(match.color) p.color = match.color;
         p.kind = "Total offensive";
       }
     }
-    players.sort((a,b) => (b.score ?? -1) - (a.score ?? -1));
-    redrawCandidates();
+    if(data.polymarket_live && $('polySyncNote')){
+      $('polySyncNote').textContent = `Live Polymarket Gamma API connected (${data.polymarket_updated_at}). Drag to blend odds.`;
+      const topPoly = [...data.players].filter(x => x.market_prob > 0).sort((a,b) => b.market_prob - a.market_prob).slice(0,4);
+      if(topPoly.length){
+        marketBox('polyBox', topPoly.map(x => ({name: x.player, val: (x.market_prob*100).toFixed(1) + '%'})), 'https://polymarket.com/event/ncaa-football-2026-heisman-award-winner-20260731185656435', 'Polymarket (Live)');
+      }
+    }
+    setMarketWeight(Math.round(marketWeight * 100), false);
     const statusEl = $('loadStatus');
     if(statusEl) statusEl.textContent = 'Synced live records and Random Forest scores from backend model.';
   }catch(_){}
